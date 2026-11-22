@@ -11,6 +11,7 @@ import { fingerprintAnswers } from '../lib/noteFingerprint';
 import { submitIntake, finalizeSubmission, pollStatus } from '../lib/submitClient';
 import { IS_PRODUCTION_TIER, PRACTICE } from '../lib/deploymentTier';
 import FinishLater from './FinishLater';
+import { useScrollTopOn } from '../lib/scrollTop';
 
 const LOCAL = {
   'Book a consult': { es: 'Reservar una consulta', zh: '预约咨询' },
@@ -445,6 +446,8 @@ async function saveQuestionnaireLink(intake, draft, email, nextUrl) {
 }
 
 function DoneScreen({ data, t, lang, embedded, setNested, dispatch, resetIntake }) {
+  // The Send button is at the bottom of the form; this screen opens at its top.
+  useScrollTopOn('done');
   const x = data.express || {};
   const d = data.demographics || {};
   const [finishLater, setFinishLater] = useState(false);

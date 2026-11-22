@@ -10,6 +10,7 @@ import { stepsForVisit, stepIndex, VISIT_LABEL } from '../../lib/flows';
 import { useLang, makeT, COMMON, tx } from '../../lib/i18n';
 import { submitIntake, pollStatus, fetchStatus, finalizeSubmission } from '../../lib/submitClient';
 import { IS_PRODUCTION_TIER } from '../../lib/deploymentTier';
+import { useScrollTopOn } from '../../lib/scrollTop';
 import { CONSENT_ITEMS, consentTextVia, consentComplete, signatureDrawn } from '../../lib/consent';
 import SignaturePad from '../SignaturePad';
 import EducationOffer from '../EducationOffer';
@@ -909,6 +910,8 @@ function getPromsReviewItems(proms, t = (x) => x, promSummary = null) {
 
 function SubmittedView({ data, onGoToStep }) {
   const { resetIntake, setSummary, kiosk } = useIntake();
+  // The Submit button is at the bottom of the review; the thank-you opens at its top.
+  useScrollTopOn('submitted');
   // The clinic tablet: after two minutes on the thank-you screen the form
   // resets itself so the next patient never sees this one's answers.
   useEffect(() => {

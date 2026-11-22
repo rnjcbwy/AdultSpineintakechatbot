@@ -4,6 +4,7 @@ import { useService, useIntake } from '../lib/store';
 import { useEffect, useState } from 'react';
 import { useLang, makeT, tx, isRtl } from '../lib/i18n';
 import { stepsForVisit } from '../lib/flows';
+import { useScrollTopOn } from '../lib/scrollTop';
 
 // Rough minutes a patient spends on each step; the header adds up what is left.
 const STEP_MINUTES = {
@@ -171,18 +172,21 @@ export default function IntakeWizard() {
   // The welcome screen is a clean full-page card with no progress header.
   const showChrome = currentStep > 0;
 
+  // Every page of the form opens at its top, however the patient got there:
+  // Continue, Back, the progress strip, the review's Edit links, or a step
+  // that moves on by itself.
+  useScrollTopOn(`${currentStep}:${stepId}`);
+
   const goNext = () => {
     completeStep(currentStep);
     if (currentStep < steps.length - 1) {
       setStep(currentStep + 1);
-      window.scrollTo({ top: 0, behavior: 'smooth' });
     }
   };
 
   const goBack = () => {
     if (currentStep > 0) {
       setStep(currentStep - 1);
-      window.scrollTo({ top: 0, behavior: 'smooth' });
     }
   };
 
@@ -201,7 +205,6 @@ export default function IntakeWizard() {
   const goToStep = (step) => {
     if (canGoToStep(step)) {
       setStep(step);
-      window.scrollTo({ top: 0, behavior: 'smooth' });
     }
   };
 

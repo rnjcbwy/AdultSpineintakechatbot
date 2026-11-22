@@ -300,7 +300,6 @@ export function ChiefComplaintCards({ askOutright = false }) {
                       const here = data.currentStep || 0;
                       setNested('completedSteps', (data.completedSteps || []).filter((i) => i < here));
                       setStep(1);
-                      window.scrollTo({ top: 0, behavior: 'smooth' });
                     }}
                   >
                     {t('Switch to the spine questions')}
