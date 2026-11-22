@@ -323,3 +323,31 @@ Older patients found the full adult spine form too long, so:
   the same listPending and accident-without-lawsuit lines as the spine one.
 - The review hides the comprehensive form's "Your main concern" card when
   the quick story card is present (it repeated it).
+
+## The ending after Submit (2026-11-22)
+
+The comprehensive and the quick questionnaire end the same way: the thank-you,
+what happens next, the suggested reading (`components/EducationOffer.js`), the
+optional call with a code, and one line, "Need to change something? Go back and
+edit your answers". The patient is no longer shown the office's clinic note, and
+the thank-you no longer waits for the note to be written: it appears as soon as
+the answers are stored (`components/steps/FinalReview.js`, `handleSubmit`).
+
+Changing an answer after submitting: the link opens the review page again with a
+notice that the office already has the form. If the answers differ from what was
+last sent (`lib/noteFingerprint.js`), the button reads "Send my changes" and calls
+the existing `/api/intake/:id/rewrite` route, which stores the new answers under
+the same submission and has the worker rewrite the note and send the chart the new
+version. A patient who changed an answer and has not sent it sees the review page,
+not the thank-you, until they do. `components/NoteReview.js` (the note with
+"That's not right" corrections) was removed; the rewrite route still accepts
+corrections, and nothing sends them now.
+
+Every page opens at its top (`lib/scrollTop.js`): the scroll runs after the new
+page is drawn and jumps at once. A smooth scroll started before the page changed
+was cut off and left patients part-way down the new page.
+
+Site settings: `scripts/aws/amplify-configure.mjs` replaces an Amplify app's whole
+settings map from the stack output, which has no `NEXT_PUBLIC_SERVICE_LOCK` (the
+stack serves both adult sites). After running it, put the lock back and rebuild;
+the spine site ran unlocked from 2026-11-01 to 2026-11-22 for this reason.

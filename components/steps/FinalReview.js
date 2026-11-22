@@ -2,13 +2,10 @@
 
 import { useState, useEffect } from 'react';
 import { useIntake, useService } from '../../lib/store';
-import NoteReview from '../NoteReview';
-import PainMapSummary from '../PainMapFigure';
-import { countMarks, reportsNoPain } from '../../lib/bodyMap';
 import { fingerprintAnswers, isNoteStale } from '../../lib/noteFingerprint';
 import { stepsForVisit, stepIndex, VISIT_LABEL } from '../../lib/flows';
 import { useLang, makeT, COMMON, tx } from '../../lib/i18n';
-import { submitIntake, pollStatus, fetchStatus, finalizeSubmission } from '../../lib/submitClient';
+import { submitIntake, fetchStatus, finalizeSubmission, requestRewrite } from '../../lib/submitClient';
 import { IS_PRODUCTION_TIER } from '../../lib/deploymentTier';
 import { useScrollTopOn } from '../../lib/scrollTop';
 import { CONSENT_ITEMS, consentTextVia, consentComplete, signatureDrawn } from '../../lib/consent';
@@ -19,6 +16,21 @@ import { GROWTH_STRINGS, MENARCHE_ONSET } from './peds/Growth';
 
 // Patient-facing UI strings for this component (display-only translation).
 const LOCAL = {
+  // After submitting: going back to change an answer, and sending the change.
+  'Need to change something?': { es: '¿Necesita cambiar algo?', zh: '需要修改内容吗？' },
+  'Go back and edit your answers': { es: 'Volver y editar sus respuestas', zh: '返回修改您的答案' },
+  'The office already has your form. If you change an answer, use the Send my changes button at the bottom of this page so the office gets the new version.': {
+    es: 'El consultorio ya tiene su formulario. Si cambia una respuesta, use el botón Enviar mis cambios al final de esta página para que el consultorio reciba la nueva versión.',
+    zh: '诊室已经收到您的表格。如果您修改了答案，请使用本页底部的“发送我的修改”按钮，以便诊室收到新版本。',
+  },
+  'Send my changes': { es: 'Enviar mis cambios', zh: '发送我的修改' },
+  'Sending your changes…': { es: 'Enviando sus cambios…', zh: '正在发送您的修改……' },
+  'Nothing to change': { es: 'No hay nada que cambiar', zh: '没有需要修改的内容' },
+  'Your changes were sent to the office.': { es: 'Sus cambios se enviaron al consultorio.', zh: '您的修改已发送给诊室。' },
+  'Could not send your changes. Please try again in a moment.': {
+    es: 'No se pudieron enviar sus cambios. Inténtelo de nuevo en un momento.',
+    zh: '无法发送您的修改。请稍后再试。',
+  },
   'What you told the office on the phone is already with them; it is joined with this form when you submit.': {
     es: 'Lo que le dijo al consultorio por teléfono ya lo tienen; se une a este formulario cuando lo envíe.',
     zh: '您在电话中告诉诊室的内容诊室已经收到；提交后会与本表格合并。',
@@ -236,6 +248,11 @@ export default function FinalReview({ onBack, onGoToStep }) {
   const t = makeT({ ...COMMON, ...GROWTH_STRINGS, ...LOCAL }, lang);
   const [isGenerating, setIsGenerating] = useState(false);
   const [isSubmitted, setIsSubmittedLocal] = useState(!!data.submittedAt);
+  // After submitting, the patient can come back to this page to change an
+  // answer: `editing` opens it from the thank-you, `changesSent` confirms it.
+  const [editing, setEditing] = useState(false);
+  const [changesSent, setChangesSent] = useState(false);
+  useScrollTopOn(editing);
   const [showSummary, setShowSummary] = useState(false);
   const [error, setError] = useState('');
   const [progress, setProgress] = useState('');
@@ -281,7 +298,7 @@ export default function FinalReview({ onBack, onGoToStep }) {
           onProgress: (p) => {
             if (p.phase === 'uploading') {
               setProgress(t('Uploading your records ({done} of {total})…').replace('{done}', String(Math.min(p.done + 1, p.total))).replace('{total}', String(p.total)));
-            } else setProgress(t('Writing your summary…'));
+            } else setProgress(t('Saving your answers…'));
           },
         });
         sub = { id: r.id, token: r.token, submittedAt: new Date().toISOString(), uploaded: r.uploaded, skipped: r.skipped };
@@ -291,17 +308,11 @@ export default function FinalReview({ onBack, onGoToStep }) {
         // finishing is idempotent, so just ask again.
         await finalizeSubmission(sub.id, sub.token).catch(() => {});
       }
-      setProgress(t('Writing your summary…'));
-      const st = await pollStatus(sub.id, sub.token, {
-        until: (x) => !!x.note || (x.error && x.error.step === 'note'),
-        timeoutMs: 180_000,
-      });
-      if (st?.note) {
-        setSummary({ narrative: st.note.narrative, generatedAt: st.note.generatedAt, redFlags: flags, sourceFingerprint: fingerprint, pending: false });
-      } else {
-        // Received, note still on its way: the submitted view keeps polling.
-        setSummary({ narrative: '', generatedAt: null, redFlags: flags, sourceFingerprint: fingerprint, pending: true });
-      }
+      // The office's worker writes the note in the background. The patient is
+      // not shown it, so the thank-you does not wait for it. (The prototype
+      // tier's clinician page reads the note from this browser, so there the
+      // submitted view fetches it when it is ready.)
+      setSummary({ narrative: '', generatedAt: null, redFlags: flags, sourceFingerprint: fingerprint, pending: !IS_PRODUCTION_TIER });
       setSubmitted();
       setIsSubmittedLocal(true);
       setIsGenerating(false);
@@ -337,6 +348,33 @@ export default function FinalReview({ onBack, onGoToStep }) {
       }
     } catch (err) {
       setError(t('Failed to generate summary. Your data has been saved. Please try again.'));
+    } finally {
+      setIsGenerating(false);
+      setProgress('');
+    }
+  };
+
+  /**
+   * The form was already submitted and the patient changed an answer: store
+   * the new answers under the same submission and have the office's worker
+   * rewrite its note and send the chart the new version. Nothing is filed twice.
+   */
+  const handleResend = async () => {
+    setIsGenerating(true);
+    setError('');
+    setProgress(t('Sending your changes…'));
+    const flags = detectRedFlags(data);
+    setRedFlags(flags);
+    try {
+      const sub = data.submission;
+      if (sub?.id && sub?.token) {
+        await requestRewrite(sub.id, sub.token, { intakeData: data, noteCorrections: data.noteCorrections || [] });
+      }
+      setSummary({ ...(data.generatedSummary || {}), redFlags: flags, sourceFingerprint: fingerprintAnswers(data), revisedAt: new Date().toISOString() });
+      setChangesSent(true);
+      setEditing(false);
+    } catch {
+      setError(t('Could not send your changes. Please try again in a moment.'));
     } finally {
       setIsGenerating(false);
       setProgress('');
@@ -385,8 +423,13 @@ export default function FinalReview({ onBack, onGoToStep }) {
     else extraCards.push({ step: item.step, items: [item] });
   }
 
-  if (isSubmitted && data.generatedSummary) {
-    return <SubmittedView data={data} onGoToStep={onGoToStep} />;
+  // Already submitted: the thank-you, unless the patient opened this page to
+  // change an answer, or has changed one since the office last received the
+  // form (then this page stays up until the change is sent).
+  const resending = isSubmitted && !!data.generatedSummary;
+  const changed = resending && isNoteStale(data, data.generatedSummary);
+  if (resending && !editing && !changed) {
+    return <SubmittedView data={data} onEdit={() => { setChangesSent(false); setEditing(true); }} changesSent={changesSent} />;
   }
 
   return (
@@ -396,6 +439,11 @@ export default function FinalReview({ onBack, onGoToStep }) {
         <p className="section-subtitle">
           {t('Please review your information below. You can go back to any section to make changes. When everything looks correct, submit your intake form.')}
         </p>
+        {resending && (
+          <p role="status" className="mt-3 rounded-xl border border-teal-200 bg-teal-50/60 px-4 py-3 text-sm text-gray-700">
+            {t('The office already has your form. If you change an answer, use the Send my changes button at the bottom of this page so the office gets the new version.')}
+          </p>
+        )}
         {data.journey?.ref && (
           <p className="mt-3 rounded-xl border border-teal-200 bg-teal-50/60 px-4 py-3 text-sm text-gray-700">
             {t('What you told the office on the phone is already with them; it is joined with this form when you submit.')}
@@ -756,13 +804,19 @@ export default function FinalReview({ onBack, onGoToStep }) {
 
       {/* Submit button */}
       <div className="flex flex-col sm:flex-row items-center justify-between mt-8 pt-6 border-t border-gray-100 gap-4">
-        <button onClick={onBack} className="btn-secondary">
-          {t('Back')}
-        </button>
+        {resending && !changed ? (
+          <button onClick={() => setEditing(false)} className="btn-secondary">
+            {t('Nothing to change')}
+          </button>
+        ) : (
+          <button onClick={onBack} className="btn-secondary">
+            {t('Back')}
+          </button>
+        )}
         <button
-          onClick={handleSubmit}
-          disabled={isGenerating || !consentOk}
-          title={consentOk ? undefined : t('Check every statement and type your name to enable Submit.')}
+          onClick={resending ? handleResend : handleSubmit}
+          disabled={isGenerating || (resending ? !changed : !consentOk)}
+          title={resending || consentOk ? undefined : t('Check every statement and type your name to enable Submit.')}
           className="btn-teal text-lg px-10 py-4 flex items-center gap-3 disabled:opacity-50 disabled:cursor-not-allowed"
         >
           {isGenerating ? (
@@ -771,10 +825,10 @@ export default function FinalReview({ onBack, onGoToStep }) {
                 <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
                 <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
               </svg>
-              {progress || t('Generating Summary...')}
+              {progress || t('Saving your answers…')}
             </>
           ) : (
-            t('Submit Intake Form')
+            t(resending ? 'Send my changes' : 'Submit Intake Form')
           )}
         </button>
       </div>
@@ -908,7 +962,7 @@ function getPromsReviewItems(proms, t = (x) => x, promSummary = null) {
 }
 
 
-function SubmittedView({ data, onGoToStep }) {
+function SubmittedView({ data, onEdit, changesSent = false }) {
   const { resetIntake, setSummary, kiosk } = useIntake();
   // The Submit button is at the bottom of the review; the thank-you opens at its top.
   useScrollTopOn('submitted');
@@ -922,30 +976,28 @@ function SubmittedView({ data, onGoToStep }) {
   }, [kiosk]);
   const lang = useLang();
   const t = makeT({ ...COMMON, ...LOCAL }, lang);
-  const [copied, setCopied] = useState(false);
-  const [delivered, setDelivered] = useState(false);
   const summary = data.generatedSummary;
   const sub = data.submission;
   // Which kind of visit this was, for the closing line.
   const visitType = data.visit?.type || '';
   const simple = data.mode === 'simple';
 
-  // The note is written in the background after the answers are stored. If
-  // it was not ready when the patient submitted, keep asking until it is.
+  // The patient is not shown the office's note, so nothing here waits for it.
+  // Only the prototype tier does: its clinician page reads the note from this
+  // browser.
   useEffect(() => {
-    if (!sub?.id || !sub?.token) return undefined;
+    if (IS_PRODUCTION_TIER || !summary?.pending || !sub?.id || !sub?.token) return undefined;
     let live = true;
     let timer = null;
     const tick = async () => {
       try {
         const st = await fetchStatus(sub.id, sub.token);
         if (!live) return;
-        if (st.delivered) setDelivered(true); // kept for polling cadence; not shown to the patient
-        if (summary?.pending && st.note) {
+        if (st.note) {
           setSummary({ ...summary, narrative: st.note.narrative, generatedAt: st.note.generatedAt, pending: false });
           return;
         }
-        if (summary?.pending || !st.delivered) timer = setTimeout(tick, 5000);
+        timer = setTimeout(tick, 5000);
       } catch {
         if (live) timer = setTimeout(tick, 8000);
       }
@@ -958,24 +1010,6 @@ function SubmittedView({ data, onGoToStep }) {
   const handleReset = () => {
     if (confirm(t('This will clear all data and start a new patient intake form. Are you sure?'))) {
       resetIntake();
-    }
-  };
-
-  const copyToClipboard = async () => {
-    try {
-      await navigator.clipboard.writeText(summary.narrative);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    } catch {
-      // Fallback for older browsers
-      const textarea = document.createElement('textarea');
-      textarea.value = summary.narrative;
-      document.body.appendChild(textarea);
-      textarea.select();
-      document.execCommand('copy');
-      document.body.removeChild(textarea);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
     }
   };
 
@@ -999,6 +1033,9 @@ function SubmittedView({ data, onGoToStep }) {
             {new Date(data.submittedAt).toLocaleString()}
           </p>
         )}
+        {changesSent && (
+          <p role="status" className="mt-3 text-sm font-medium text-green-700">{t('Your changes were sent to the office.')}</p>
+        )}
       </div>
 
       {/* Patient education chosen for what they told us, in their language. */}
@@ -1017,82 +1054,15 @@ function SubmittedView({ data, onGoToStep }) {
         </div>
       )}
 
-      {/* Generated summary preview (not on the short form: the office reads it, the patient is done) */}
-      {!simple && (
-      <div className="card text-left mb-6">
-        <div className="flex items-center justify-between mb-4">
-          <h3 className="text-lg font-semibold text-navy-600">{t('What you told us')}</h3>
-          {!summary.pending && !IS_PRODUCTION_TIER && (
-          <button
-            onClick={copyToClipboard}
-            className="btn-secondary text-sm flex items-center gap-2"
-          >
-            {copied ? (
-              <>
-                <svg className="w-4 h-4 text-green-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-                </svg>
-                {t('Copied!')}
-              </>
-            ) : (
-              <>
-                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2}
-                    d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
-                </svg>
-                {t('Copy Note')}
-              </>
-            )}
-          </button>
-          )}
-        </div>
-        {/* The drawing itself, above the prose. The narrative describes it in
-            words because that is what an EMR text field can hold, but the
-            shape of a stripe down one calf is the part read in two seconds. */}
-        {countMarks(data.painMap) > 0 && (
-          <div className="mb-5 pb-5 border-b border-gray-100">
-            <p className="text-xs font-semibold uppercase tracking-wide text-gray-400 mb-2">
-              {t('Body diagram you drew')}
-            </p>
-            <PainMapSummary painMap={data.painMap} />
-          </div>
-        )}
-        {reportsNoPain(data.painMap) && (
-          <p className="mb-5 pb-5 border-b border-gray-100 text-sm text-gray-600">🙂 {t('No pain. Nothing marked on the body diagram.')}</p>
-        )}
-
-        {/* The note is generated prose, so it can misread an answer. The
-            patient is the only one who can catch that before the visit — and
-            making them redo the form to fix one sentence would mean nobody
-            ever does. */}
-        {summary.pending ? (
-          <div className="flex items-start gap-3 p-4 bg-teal-50 border border-teal-100 rounded-xl">
-            <svg className="animate-spin w-5 h-5 text-teal-500 flex-shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24">
-              <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-              <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
-            </svg>
-            <p className="text-sm text-teal-800 leading-relaxed">
-              {t('We are putting together a summary of what you shared. This usually takes about a minute; this page will update on its own.')}
-            </p>
-          </div>
-        ) : (
-        <NoteReview
-          narrative={summary.narrative}
-          onGoToStep={onGoToStep}
-          stale={isNoteStale(data, summary)}
-          onRewritten={(text, fingerprint, generatedAt) =>
-            setSummary({
-              ...summary,
-              narrative: text,
-              revisedAt: new Date().toISOString(),
-              generatedAt: generatedAt || summary.generatedAt,
-              sourceFingerprint: fingerprint,
-            })
-          }
-        />
-        )}
-      </div>
-      )}
+      {/* The same ending for the comprehensive and the quick questionnaire: no
+          copy of the office's note. The review page before Submit is where the
+          patient reads their own answers; this line takes them back to it. */}
+      <p className="text-sm text-gray-500 mb-6">
+        {t('Need to change something?')}{' '}
+        <button type="button" onClick={onEdit} className="font-semibold text-teal-600 underline hover:text-teal-700">
+          {t('Go back and edit your answers')}
+        </button>
+      </p>
 
       <div className="flex justify-center gap-4 flex-wrap">
         {!IS_PRODUCTION_TIER && (
