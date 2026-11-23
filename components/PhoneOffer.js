@@ -4,11 +4,12 @@ import { useState } from 'react';
 import { useIntake } from '../lib/store';
 import { useLang, makeT } from '../lib/i18n';
 import { LOCKED_SERVICE } from '../lib/siteLock';
+import { PHONE_ASSISTANT_AVAILABLE } from '../lib/phoneAssistant';
 import PhoneCodeCard from './PhoneCodeCard';
 
 const LOCAL = {
   'Rather do this by phone?': { es: '¿Prefiere hacerlo por teléfono?', zh: '想通过电话完成吗？' },
-  'Have a code from a phone call? Continue here': { es: '¿Tiene un código de una llamada? Continúe aquí', zh: '有电话中获得的代码？在此继续' },
+  'Have a code? Continue here': { es: '¿Tiene un código? Continúe aquí', zh: '已有代码？在此继续' },
   'The office\'s assistant can take the history over the phone, in English, Spanish, Mandarin, Portuguese, Korean or Arabic. You will finish the rest here afterwards with the same code. First, the patient\'s name and date of birth:': {
     es: 'El asistente del consultorio puede tomar la historia por teléfono, en inglés, español, mandarín, portugués, coreano o árabe. Después terminará el resto aquí con el mismo código. Primero, el nombre y la fecha de nacimiento del paciente:',
     zh: '诊室助理可以通过电话（英语、西班牙语、普通话、葡萄牙语、韩语或阿拉伯语）采集病史。之后您可用同一代码在此完成其余部分。首先，请填写患者的姓名和出生日期：',
@@ -26,10 +27,11 @@ const LOCAL = {
 };
 
 /**
- * The welcome screen's two phone links (Practice Hub, server/intake-journeys.ts):
+ * The welcome screen's two code links (Practice Hub, server/intake-journeys.ts):
  * "Rather do this by phone?" asks the patient's name and date of birth and
- * shows an intake code to key in on a call; "Have a code?" opens app/continue
- * to finish the rest after a call.
+ * shows an intake code to key in on a call (shown only while the phone
+ * assistant is available, lib/phoneAssistant.js); "Have a code?" opens
+ * app/continue for anyone the office gave a code to.
  */
 export default function PhoneOffer() {
   const { data } = useIntake();
@@ -60,7 +62,7 @@ export default function PhoneOffer() {
 
   return (
     <div className="mt-6 text-sm text-gray-600 space-y-2">
-      {!open && (
+      {PHONE_ASSISTANT_AVAILABLE && !open && (
         <p>
           <button type="button" onClick={() => setOpen(true)} className="font-semibold text-teal-500 underline hover:text-teal-600">
             {t('Rather do this by phone?')}
@@ -68,9 +70,9 @@ export default function PhoneOffer() {
         </p>
       )}
       <p>
-        <a href="/continue" className="font-semibold text-teal-500 underline hover:text-teal-600">{t('Have a code from a phone call? Continue here')}</a>
+        <a href="/continue" className="font-semibold text-teal-500 underline hover:text-teal-600">{t('Have a code? Continue here')}</a>
       </p>
-      {open && !state.result && (
+      {PHONE_ASSISTANT_AVAILABLE && open && !state.result && (
         <form onSubmit={submit} className="mx-auto mt-3 max-w-md space-y-3 rounded-2xl border border-navy-100 bg-white p-4 text-left">
           <p className="text-gray-700">{t('The office\'s assistant can take the history over the phone, in English, Spanish, Mandarin, Portuguese, Korean or Arabic. You will finish the rest here afterwards with the same code. First, the patient\'s name and date of birth:')}</p>
           <div className="grid grid-cols-2 gap-3">

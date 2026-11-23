@@ -7,6 +7,7 @@ import { loadIntake } from '../../../lib/server/submissionStore';
 import { journeyBriefing } from '../../../lib/journeyBriefing';
 import { isServiceKey } from '../../../lib/service';
 import { LOCKED_SERVICE } from '../../../lib/siteLock';
+import { PHONE_ASSISTANT_AVAILABLE } from '../../../lib/phoneAssistant';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -44,6 +45,9 @@ async function hub(path, init = {}) {
 }
 
 export async function POST(request) {
+  // Both kinds of POST make a code for calling the phone assistant. While it is
+  // off, a page loaded before the change must not hand one out either.
+  if (!PHONE_ASSISTANT_AVAILABLE) return NextResponse.json({ error: 'Not available.' }, { status: 503 });
   if (!practiceHubConfigured()) return NextResponse.json({ error: 'Not available.' }, { status: 503 });
   const body = await request.json().catch(() => null);
   if (!body || typeof body !== 'object') return NextResponse.json({ error: 'Bad request.' }, { status: 400 });

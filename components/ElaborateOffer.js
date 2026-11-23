@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useIntake } from '../lib/store';
 import { useLang, makeT } from '../lib/i18n';
 import PhoneCodeCard from './PhoneCodeCard';
+import { PHONE_ASSISTANT_AVAILABLE } from '../lib/phoneAssistant';
 
 const LOCAL = {
   'Would you like to tell your doctor more in your own words?': { es: '¿Le gustaría contarle más a su médico con sus propias palabras?', zh: '您想用自己的话向医生多讲一些吗？' },
@@ -27,8 +28,9 @@ export default function ElaborateOffer({ submission }) {
   const { kiosk, data } = useIntake();
   const t = makeT(LOCAL, useLang());
   const [state, setState] = useState({ busy: false, error: '', result: null });
-  // Not on the clinic tablet, not for an intake that began on the phone, not without a submission.
-  if (kiosk || data.journey?.ref || !submission?.id || !submission?.token) return null;
+  // Not while the phone assistant is off, not on the clinic tablet, not for an
+  // intake that began on the phone, not without a submission.
+  if (!PHONE_ASSISTANT_AVAILABLE || kiosk || data.journey?.ref || !submission?.id || !submission?.token) return null;
 
   const get = async () => {
     setState({ busy: true, error: '', result: null });

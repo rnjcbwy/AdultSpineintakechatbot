@@ -959,6 +959,7 @@
   "Has your child, or anyone in the family, had a problem with anesthesia or sedation?": "Czy Państwa dziecko lub ktoś z rodziny miał kiedyś problem z anestezją lub sedacją?",
   "Has {name} started having periods?": "Czy u {name} pojawiła się już miesiączka?",
   "Have a code from a phone call? Continue here": "Masz kod otrzymany podczas rozmowy telefonicznej? Kontynuuj tutaj",
+  "Have a code? Continue here": "Masz kod? Kontynuuj tutaj",
   "Have a list already?": "Czy ma Pan(i) już gotową listę?",
   "Have any reports, images or notes? Add them here. Anything you cannot find, you can bring to your visit.": "Czy masz jakieś wyniki badań, obrazy diagnostyczne lub notatki? Dodaj je tutaj. Wszystko, czego nie możesz znaleźć, możesz zabrać ze sobą na wizytę.",
   "Have it written down?": "Czy ma Pan(i) to zapisane?",
@@ -2507,6 +2508,7 @@
   "The next day": "Następnego dnia",
   "The note has been rewritten with your corrections.": "Notatka została przepisana z uwzględnieniem Pana/Pani poprawek.",
   "The office already has your answers from the call; they are not shown here.": "Gabinet posiada już Pana/Pani odpowiedzi udzielone podczas rozmowy telefonicznej; nie są one wyświetlane w tym miejscu.",
+  "The office already has your form. If you change an answer, use the Send my changes button at the bottom of this page so the office gets the new version.": "Gabinet ma już Pana/Pani formularz. Jeśli zmieni Pan/Pani odpowiedź, proszę użyć przycisku Wyślij moje zmiany na dole tej strony, aby gabinet otrzymał nową wersję.",
   "The office can take these at your visit. Fill them in now if you have them handy.": "Dane te można podać podczas wizyty w gabinecie. Proszę wypełnić teraz, jeśli ma je Pani/Pan pod ręką.",
   "The office has received your form.": "Gabinet otrzymał Pana/Pani formularz.",
   "The office may contact me by phone, text message or email using the details I have provided, to schedule and coordinate my care. This form is not an emergency service: if I have an emergency I will call 911 or my local emergency number.": "Gabinet może kontaktować się ze mną telefonicznie, za pomocą wiadomości SMS lub e-mail, korzystając z podanych przeze mnie danych, w celu umawiania wizyt i koordynacji opieki. Niniejszy formularz nie jest usługą ratunkową: w nagłych przypadkach zadzwonię pod numer 911 lub lokalny numer alarmowy.",
@@ -3163,6 +3165,5 @@
   "{n} attached": "{n} załączono",
   "⚠️ PROTOTYPE / DEMONSTRATION ONLY — Please do not enter real patient information. Use fictional names and details for testing purposes.": "⚠️ TYLKO PROTOTYP / WERSJA DEMONSTRACYJNA — Prosimy nie wprowadzać prawdziwych danych pacjenta. Do celów testowych należy używać fikcyjnych imion i danych.",
   "⚠️ Prototype for demonstration only. Please use fictional names and details.": "⚠️ Wersja demonstracyjna. Proszę używać fikcyjnych danych osobowych.",
-  "🚧 This is a prototype — not HIPAA compliant": "🚧 To jest prototyp — niezgodny z wymogami HIPAA",
-  "The office already has your form. If you change an answer, use the Send my changes button at the bottom of this page so the office gets the new version.": "Gabinet ma już Pana/Pani formularz. Jeśli zmieni Pan/Pani odpowiedź, proszę użyć przycisku Wyślij moje zmiany na dole tej strony, aby gabinet otrzymał nową wersję."
+  "🚧 This is a prototype — not HIPAA compliant": "🚧 To jest prototyp — niezgodny z wymogami HIPAA"
 }

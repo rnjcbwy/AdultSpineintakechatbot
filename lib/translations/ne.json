@@ -959,6 +959,7 @@
   "Has your child, or anyone in the family, had a problem with anesthesia or sedation?": "के तपाईंको बच्चालाई वा परिवारका कुनै सदस्यलाई एनेस्थेसिया वा सिडेसनमा कुनै समस्या भएको छ?",
   "Has {name} started having periods?": "{name} को महिनावारी सुरु भएको छ?",
   "Have a code from a phone call? Continue here": "फोन कलबाट कोड पाउनुभयो? यहाँबाट जारी राख्नुहोस्",
+  "Have a code? Continue here": "कोड छ? यहाँबाट जारी राख्नुहोस्",
   "Have a list already?": "सूची पहिले नै तयार छ?",
   "Have any reports, images or notes? Add them here. Anything you cannot find, you can bring to your visit.": "के तपाईंसँग कुनै रिपोर्ट, तस्बिर वा टिप्पणीहरू छन्? तिनीहरू यहाँ थप्नुहोस्। जे फेला पार्न सक्नुहुन्न, त्यो भेटमा ल्याउन सक्नुहुन्छ।",
   "Have it written down?": "लेखेर राख्नुभएको छ?",
@@ -2508,6 +2509,7 @@
   "The next day": "भोलिपल्ट",
   "The note has been rewritten with your corrections.": "तपाईंको सुधारसहित नोट पुनः लेखिएको छ।",
   "The office already has your answers from the call; they are not shown here.": "कार्यालयसँग फोन कलबाट तपाईंका उत्तरहरू पहिले नै छन्; ती यहाँ देखाइएका छैनन्।",
+  "The office already has your form. If you change an answer, use the Send my changes button at the bottom of this page so the office gets the new version.": "कार्यालयसँग तपाईंको फारम पहिले नै छ। तपाईंले कुनै उत्तर परिवर्तन गर्नुभयो भने, कार्यालयले नयाँ संस्करण पाओस् भनेर यस पृष्ठको तल रहेको मेरा परिवर्तनहरू पठाउनुहोस् बटन प्रयोग गर्नुहोस्।",
   "The office can take these at your visit. Fill them in now if you have them handy.": "यी विवरणहरू भेटको समयमा पनि लिन सकिन्छ। यदि अहिले नै उपलब्ध छन् भने भर्नुहोस्।",
   "The office has received your form.": "कार्यालयले तपाईंको फारम प्राप्त गरिसकेको छ।",
   "The office may contact me by phone, text message or email using the details I have provided, to schedule and coordinate my care. This form is not an emergency service: if I have an emergency I will call 911 or my local emergency number.": "कार्यालयले मैले उपलब्ध गराएको विवरण प्रयोग गरी मेरो उपचारको तालिका मिलाउन र समन्वय गर्न फोन, टेक्स्ट सन्देश वा इमेलद्वारा मलाई सम्पर्क गर्न सक्छ। यो फारम आपतकालीन सेवा होइन: यदि मलाई आपतकाल परेमा म 911 वा मेरो स्थानीय आपतकालीन नम्बरमा फोन गर्नेछु।",
@@ -3164,6 +3166,5 @@
   "{n} attached": "{n} संलग्न",
   "⚠️ PROTOTYPE / DEMONSTRATION ONLY — Please do not enter real patient information. Use fictional names and details for testing purposes.": "⚠️ यो केवल परीक्षण/प्रदर्शनका लागि मात्र हो — कृपया वास्तविक बिरामीको जानकारी नहाल्नुहोस्। परीक्षणका लागि काल्पनिक नाम र विवरण प्रयोग गर्नुहोस्।",
   "⚠️ Prototype for demonstration only. Please use fictional names and details.": "⚠️ यो केवल प्रदर्शनका लागि बनाइएको नमूना हो। कृपया काल्पनिक नाम र विवरण मात्र प्रयोग गर्नुहोस्।",
-  "🚧 This is a prototype — not HIPAA compliant": "🚧 यो एक परीक्षण संस्करण हो — HIPAA अनुपालन छैन",
-  "The office already has your form. If you change an answer, use the Send my changes button at the bottom of this page so the office gets the new version.": "कार्यालयसँग तपाईंको फारम पहिले नै छ। तपाईंले कुनै उत्तर परिवर्तन गर्नुभयो भने, कार्यालयले नयाँ संस्करण पाओस् भनेर यस पृष्ठको तल रहेको मेरा परिवर्तनहरू पठाउनुहोस् बटन प्रयोग गर्नुहोस्।"
+  "🚧 This is a prototype — not HIPAA compliant": "🚧 यो एक परीक्षण संस्करण हो — HIPAA अनुपालन छैन"
 }

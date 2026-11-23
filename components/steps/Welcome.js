@@ -516,7 +516,7 @@ export default function Welcome({ onNext }) {
           )}
         </div>
 
-        {/* An intake by phone with the office's assistant, or finishing one here. */}
+        {/* Finishing a form with a code from the office; and, while it is available, an intake by phone. */}
         {!kiosk && !fracture && <PhoneOffer />}
 
         {!IS_PRODUCTION_TIER && (
