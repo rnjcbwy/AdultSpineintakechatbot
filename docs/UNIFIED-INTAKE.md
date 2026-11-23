@@ -347,7 +347,16 @@ Every page opens at its top (`lib/scrollTop.js`): the scroll runs after the new
 page is drawn and jumps at once. A smooth scroll started before the page changed
 was cut off and left patients part-way down the new page.
 
-Site settings: `scripts/aws/amplify-configure.mjs` replaces an Amplify app's whole
-settings map from the stack output, which has no `NEXT_PUBLIC_SERVICE_LOCK` (the
-stack serves both adult sites). After running it, put the lock back and rebuild;
-the spine site ran unlocked from 2026-11-01 to 2026-11-22 for this reason.
+Site settings: `scripts/aws/amplify-configure.mjs` merges the stack output into
+an Amplify app's settings instead of replacing them. It reads the app's settings
+first; the stack's values win for the keys the stack defines, and every other
+setting already on the app is kept, `NEXT_PUBLIC_SERVICE_LOCK` among them (the
+stack output has no lock, because the one stack serves both adult sites).
+`--service-lock adult_spine` or `--service-lock adult_ortho` sets the lock on the
+app, which a newly created app needs once. The script changes nothing and exits
+with status 2 if the site would be left with no lock, on the app or on the branch
+named by `--branch`. `--dry-run` prints the merged setting names and the lock
+check without changing anything. A setting dropped from the stack output stays on
+the app until it is removed in the Amplify console. Before this change the script
+replaced the whole map, and the spine site ran unlocked from 2026-11-01 to
+2026-11-22 for that reason.

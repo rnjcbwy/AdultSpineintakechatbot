@@ -88,8 +88,13 @@ GitHub App for `rnjcbwy/AdultSpineintakechatbot`, choose the branch to deploy
 detected `amplify.yml`. Then attach the role and environment this stack made:
 
 ```bash
-node scripts/aws/amplify-configure.mjs --app-id <app id from the console>
+node scripts/aws/amplify-configure.mjs --app-id <app id from the console> --branch <branch> --service-lock adult_spine
 ```
+
+`--service-lock` (`adult_spine` or `adult_ortho`) pins the site to its service
+and is needed the first time; later runs keep whatever the app already has and
+only bring in the stack's values. Add `--dry-run` to see what a run would set
+without changing anything.
 
 Put the resulting `https://<branch>.<appid>.amplifyapp.com` origin into
 `cdk.json` → `allowedOrigins` and run `npx cdk deploy` again (bucket CORS), then
