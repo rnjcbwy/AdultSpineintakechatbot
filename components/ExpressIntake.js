@@ -40,11 +40,20 @@ const LOCAL = {
     es: 'En este momento, ¿tiene alguno de estos síntomas: dificultad nueva para controlar la vejiga o el intestino, entumecimiento en la ingle o la parte interna de los muslos, debilidad que empeora rápidamente, o fiebre con dolor de espalda?',
     zh: '您现在是否有以下任何情况：新出现的大小便控制困难、腹股沟或大腿内侧麻木、迅速加重的无力，或发烧伴背痛？',
   },
+  // The name and date of birth are the patient's, also when a parent fills
+  // in the form for a child; the phone and email are whoever the office calls.
+  "Patient's first name": { es: 'Nombre del paciente', zh: '患者的名' },
+  "Patient's last name": { es: 'Apellido del paciente', zh: '患者的姓' },
+  "Patient's date of birth": { es: 'Fecha de nacimiento del paciente', zh: '患者的出生日期' },
+  '(optional)': { es: '(opcional)', zh: '（可选）' },
+  'Privacy policy': { es: 'Política de privacidad', zh: '隐私政策' },
   'Send to the office': { es: 'Enviar al consultorio', zh: '发送给诊室' },
   'Sending…': { es: 'Enviando…', zh: '正在发送……' },
-  'Please enter your first and last name.': { es: 'Ingrese su nombre y apellido.', zh: '请输入您的姓和名。' },
-  'Please enter your date of birth.': { es: 'Ingrese su fecha de nacimiento.', zh: '请输入您的出生日期。' },
-  'Please give both a phone number and an email address.': { es: 'Indique un número de teléfono y un correo electrónico.', zh: '请同时提供电话号码和电子邮箱。' },
+  "Please enter the patient's first name.": { es: 'Ingrese el nombre del paciente.', zh: '请输入患者的名。' },
+  "Please enter the patient's last name.": { es: 'Ingrese el apellido del paciente.', zh: '请输入患者的姓。' },
+  "Please enter the patient's date of birth.": { es: 'Ingrese la fecha de nacimiento del paciente.', zh: '请输入患者的出生日期。' },
+  'Please enter a phone number.': { es: 'Ingrese un número de teléfono.', zh: '请输入电话号码。' },
+  'Please enter an email address.': { es: 'Ingrese un correo electrónico.', zh: '请输入电子邮箱。' },
   'Please enter a valid email address.': { es: 'Ingrese un correo electrónico válido.', zh: '请输入有效的电子邮箱。' },
   'Please tell us, in a few words, what is going on.': { es: 'Cuéntenos, en pocas palabras, qué le está pasando.', zh: '请简单说明您的情况。' },
   'Please answer the question about symptoms.': { es: 'Responda la pregunta sobre los síntomas.', zh: '请回答关于症状的问题。' },
@@ -133,9 +142,16 @@ export default function ExpressIntake() {
           {/* Inside the website panel the panel's own header carries the title. */}
           {embedded
             ? <h1 className="sr-only">{t('Book a consult')}</h1>
-            : <div className="mb-3">
-                <h1 className="text-base font-semibold text-navy-600 leading-tight">{t('Book a consult')}</h1>
-                <p className="text-xs text-gray-400">{t("Dr. Aaron Wey's office")} · {PRACTICE.surgeon}</p>
+            : <div className="mb-3 flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
+                <div>
+                  <h1 className="text-base font-semibold text-navy-600 leading-tight">{t('Book a consult')}</h1>
+                  <p className="text-xs text-gray-500">{t("Dr. Aaron Wey's office")} · {PRACTICE.surgeon}</p>
+                </div>
+                {/* Opened on its own (an ad, a saved link), the page still shows the way back to the site and the office line. */}
+                <p className="flex items-center gap-4 text-sm" dir="ltr">
+                  <a href={websiteUrl(lang)} className="text-navy-600 underline underline-offset-2 hover:text-navy-500">aaronweymd.com</a>
+                  <a href={`tel:${PRACTICE.officePhone.replace(/\D/g, '')}`} className="font-semibold text-navy-600 whitespace-nowrap hover:text-navy-500">{PRACTICE.officePhone}</a>
+                </p>
               </div>}
           <nav aria-label={t('Language')} className="flex flex-wrap gap-1.5">
             {LANGUAGES.map((l) => (
@@ -168,9 +184,29 @@ export default function ExpressIntake() {
         {!x ? null
           : done ? <DoneScreen data={data} t={t} lang={lang} embedded={embedded} setNested={setNested} dispatch={dispatch} resetIntake={resetIntake} />
           : <RequestForm data={data} t={t} lang={lang} setNested={setNested} setSection={setSection} setRedFlags={setRedFlags} setSummary={setSummary} setSubmitted={setSubmitted} />}
+        {x && (
+          <p className="mt-4 text-center text-xs text-gray-500">
+            {PRACTICE.surgeon} · <a href={websiteUrl(lang, '/privacy-policy/')} target="_blank" rel="noopener" className="underline underline-offset-2 hover:text-navy-600">{t('Privacy policy')}</a>
+          </p>
+        )}
       </main>
     </div>
   );
+}
+
+// The practice website, in the patient's language where the site has it.
+const WEBSITE = 'https://aaronweymd.com';
+const WEBSITE_LANGS = ['es', 'zh', 'pt', 'ko'];
+function websiteUrl(lang, path = '/') {
+  return `${WEBSITE}${WEBSITE_LANGS.includes(lang) ? `/${lang}` : ''}${path}`;
+}
+
+// Where the cursor goes for each kind of missing answer.
+const FIELD_IDS = { firstName: 'x-first', lastName: 'x-last', dob: 'x-dob', phone: 'x-phone', email: 'x-email', problem: 'x-problem', safety: 'x-safety-first' };
+
+/** The message under a field that needs attention. */
+function FieldError({ id, message }) {
+  return message ? <p id={id} className="mt-1.5 text-sm text-red-600">{message}</p> : null;
 }
 
 // ---------------------------------------------------------------------------
@@ -198,8 +234,13 @@ function RequestForm({ data, t, lang, setNested, setSection, setRedFlags, setSum
     sms: false,
   }));
   const [error, setError] = useState('');
+  // What each field still needs, shown under that field: { firstName: '…', … }.
+  const [errors, setErrors] = useState({});
   const [sending, setSending] = useState(false);
-  const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
+  const clear = (k) => setErrors((e) => (e[k] ? { ...e, [k]: '' } : e));
+  const set = (k) => (e) => { setForm((f) => ({ ...f, [k]: e.target.value })); clear(k); };
+  // Marks a field that needs attention, for the eye and for a screen reader.
+  const bad = (k, id) => (errors[k] ? { 'aria-invalid': true, 'aria-describedby': `${id}-err`, style: { borderColor: '#dc2626' } } : {});
 
   // The specialty is the patient's choice; the date of birth decides the
   // adult or the child form (lib/express.js serviceFor).
@@ -228,13 +269,29 @@ function RequestForm({ data, t, lang, setNested, setSection, setRedFlags, setSum
     const problem = form.problem.trim();
     const insuranceProvider = form.insuranceProvider.trim();
     const memberId = form.memberId.trim();
-    if (!firstName || !lastName) return setError(t('Please enter your first and last name.'));
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(form.dob)) return setError(t('Please enter your date of birth.'));
-    if (!phone || !email) return setError(t('Please give both a phone number and an email address.'));
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return setError(t('Please enter a valid email address.'));
-    if (!problem) return setError(t('Please tell us, in a few words, what is going on.'));
-    if (!form.safety) return setError(t('Please answer the question about symptoms.'));
-    if (!form.accurate || !form.contact) return setError(t('Please check both boxes.'));
+    // Every field is checked on each try, so the patient sees all that is
+    // missing at once, each message under its own field. The keys are in the
+    // order of the form; the first one with a message takes the cursor.
+    const found = {
+      firstName: firstName ? '' : t("Please enter the patient's first name."),
+      lastName: lastName ? '' : t("Please enter the patient's last name."),
+      dob: /^\d{4}-\d{2}-\d{2}$/.test(form.dob) ? '' : t("Please enter the patient's date of birth."),
+      phone: phone ? '' : t('Please enter a phone number.'),
+      email: !email ? t('Please enter an email address.') : /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? '' : t('Please enter a valid email address.'),
+      problem: problem ? '' : t('Please tell us, in a few words, what is going on.'),
+      safety: form.safety ? '' : t('Please answer the question about symptoms.'),
+      consent: form.accurate && form.contact ? '' : t('Please check both boxes.'),
+    };
+    setErrors(found);
+    const first = Object.keys(found).find((k) => found[k]);
+    if (first) {
+      const target = first === 'consent'
+        ? document.getElementById(form.accurate ? 'x-consent-contact' : 'x-consent-accurate')
+        : document.getElementById(FIELD_IDS[first]);
+      target?.focus();
+      target?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      return;
+    }
 
     setSending(true);
     const now = new Date().toISOString();
@@ -321,53 +378,61 @@ function RequestForm({ data, t, lang, setNested, setSection, setRedFlags, setSum
           </div>
         </div>
         <div>
-          <label className="form-label" htmlFor="x-first">{t('First name')}</label>
-          <input id="x-first" type="text" value={form.firstName} onChange={set('firstName')} autoComplete="given-name" />
+          <label className="form-label" htmlFor="x-first">{t("Patient's first name")}</label>
+          <input id="x-first" type="text" value={form.firstName} onChange={set('firstName')} autoComplete="given-name" {...bad('firstName', 'x-first')} />
+          <FieldError id="x-first-err" message={errors.firstName} />
         </div>
         <div>
-          <label className="form-label" htmlFor="x-last">{t('Last name')}</label>
-          <input id="x-last" type="text" value={form.lastName} onChange={set('lastName')} autoComplete="family-name" />
+          <label className="form-label" htmlFor="x-last">{t("Patient's last name")}</label>
+          <input id="x-last" type="text" value={form.lastName} onChange={set('lastName')} autoComplete="family-name" {...bad('lastName', 'x-last')} />
+          <FieldError id="x-last-err" message={errors.lastName} />
         </div>
         <div className="sm:col-span-2">
-          <label className="form-label" htmlFor="x-dob">{t('Date of birth')}</label>
-          <input id="x-dob" type="date" value={form.dob} onChange={set('dob')} max={new Date().toISOString().slice(0, 10)} autoComplete="bday" className="sm:max-w-[50%]" />
+          <label className="form-label" htmlFor="x-dob">{t("Patient's date of birth")}</label>
+          <input id="x-dob" type="date" value={form.dob} onChange={set('dob')} max={new Date().toISOString().slice(0, 10)} autoComplete="bday" className="sm:max-w-[50%]" {...bad('dob', 'x-dob')} />
+          <FieldError id="x-dob-err" message={errors.dob} />
         </div>
         <div>
           <label className="form-label" htmlFor="x-phone">{t('Phone')}</label>
-          <input id="x-phone" type="tel" value={form.phone} onChange={set('phone')} autoComplete="tel" inputMode="tel" />
+          <input id="x-phone" type="tel" value={form.phone} onChange={set('phone')} autoComplete="tel" inputMode="tel" {...bad('phone', 'x-phone')} />
+          <FieldError id="x-phone-err" message={errors.phone} />
         </div>
         <div>
           <label className="form-label" htmlFor="x-email">{t('Email')}</label>
-          <input id="x-email" type="email" value={form.email} onChange={set('email')} autoComplete="email" inputMode="email" />
+          <input id="x-email" type="email" value={form.email} onChange={set('email')} autoComplete="email" inputMode="email" {...bad('email', 'x-email')} />
+          <FieldError id="x-email-err" message={errors.email} />
         </div>
         <div>
-          <label className="form-label" htmlFor="x-insurance">{t('Insurance')}</label>
+          <label className="form-label" htmlFor="x-insurance">{t('Insurance')} <span className="font-normal text-gray-500">{t('(optional)')}</span></label>
           <input id="x-insurance" type="text" value={form.insuranceProvider} onChange={set('insuranceProvider')} />
         </div>
         <div>
-          <label className="form-label" htmlFor="x-member">{t('Member ID')}</label>
+          <label className="form-label" htmlFor="x-member">{t('Member ID')} <span className="font-normal text-gray-500">{t('(optional)')}</span></label>
           <input id="x-member" type="text" value={form.memberId} onChange={set('memberId')} autoComplete="off" />
         </div>
         <div className="sm:col-span-2">
           <label className="form-label" htmlFor="x-problem">{t('What brings you in?')}</label>
-          <textarea id="x-problem" rows={4} value={form.problem} onChange={set('problem')} maxLength={2000} />
+          <textarea id="x-problem" rows={4} value={form.problem} onChange={set('problem')} maxLength={2000} {...bad('problem', 'x-problem')} />
+          <FieldError id="x-problem-err" message={errors.problem} />
         </div>
         <div className="sm:col-span-2">
           <p className="form-label" id="x-safety">{t(safetyQuestion)}</p>
-          <div className="flex flex-wrap gap-2" role="radiogroup" aria-labelledby="x-safety">
-            {SAFETY_CHOICES.map((c) => (
+          <div className="flex flex-wrap gap-2" role="radiogroup" aria-labelledby="x-safety" aria-describedby={errors.safety ? 'x-safety-err' : undefined}>
+            {SAFETY_CHOICES.map((c, i) => (
               <button
                 key={c.value}
+                id={i === 0 ? 'x-safety-first' : undefined}
                 type="button"
                 role="radio"
                 aria-checked={form.safety === c.value}
-                onClick={() => setForm((f) => ({ ...f, safety: c.value }))}
+                onClick={() => { setForm((f) => ({ ...f, safety: c.value })); clear('safety'); }}
                 className={`chip ${form.safety === c.value ? 'chip-selected' : 'chip-unselected'}`}
               >
                 {t(c.label)}
               </button>
             ))}
           </div>
+          <FieldError id="x-safety-err" message={errors.safety} />
         </div>
       </div>
 
@@ -376,10 +441,24 @@ function RequestForm({ data, t, lang, setNested, setSection, setRedFlags, setSum
       <div className="mt-5 space-y-3">
         {items.map((item) => (
           <label key={item.key} className="flex items-start gap-3 text-sm text-gray-700 cursor-pointer">
-            <input type="checkbox" className="mt-1" checked={form[item.key]} onChange={(e) => setForm((f) => ({ ...f, [item.key]: e.target.checked }))} />
+            <input
+              id={`x-consent-${item.key}`}
+              type="checkbox"
+              className="mt-1"
+              checked={form[item.key]}
+              aria-invalid={errors.consent && !form[item.key] ? true : undefined}
+              aria-describedby={errors.consent ? 'x-consent-err' : undefined}
+              onChange={(e) => {
+                const on = e.target.checked;
+                setForm((f) => ({ ...f, [item.key]: on }));
+                if (on && form[item.key === 'accurate' ? 'contact' : 'accurate']) clear('consent');
+              }}
+            />
             <span>{consentTextVia(item, lang, tx)}</span>
           </label>
         ))}
+        {/* The message sits under the two required boxes, above the optional texting one. */}
+        <FieldError id="x-consent-err" message={errors.consent} />
         <label className="flex items-start gap-3 text-sm text-gray-700 cursor-pointer">
           <input type="checkbox" className="mt-1" checked={form.sms} onChange={(e) => setForm((f) => ({ ...f, sms: e.target.checked }))} />
           <span>
@@ -389,9 +468,11 @@ function RequestForm({ data, t, lang, setNested, setSection, setRedFlags, setSum
         </label>
       </div>
 
+      <p className="mt-5 text-sm font-medium text-navy-600">{t('The office will contact you for an appointment within 24 to 48 hours.')}</p>
+
       {error && <p className="mt-4 text-sm text-red-600" role="alert">{error}</p>}
 
-      <button type="submit" disabled={sending} className="btn-primary w-full mt-5 disabled:opacity-60">
+      <button type="submit" disabled={sending} className="btn-primary w-full mt-4 disabled:opacity-60">
         {sending ? t('Sending…') : t('Send to the office')}
       </button>
     </form>
