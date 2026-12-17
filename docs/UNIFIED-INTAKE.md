@@ -242,8 +242,9 @@ Older patients found the full adult spine form too long, so:
   `public/paper/spine-intake-paper-en.pdf`, `-es.pdf`): five letter pages,
   large type, big boxes, middle-school reading level. Pages 1 to 4 are the
   clinical form the hub reads (2026-10-30 shape, at the user's direction):
-  name and contact only (no date of birth, sex or "seen before": those are
-  on the registration), what brings you in, where it hurts with an "Other"
+  name, date of birth and contact (the date of birth was added 2026-12-17
+  at the user's request; it is what the hub matches a chart with. Still no
+  sex or "seen before": those are on the registration), what brings you in, where it hurts with an "Other"
   line, a front-and-back body diagram to mark pain, its travel and numbness
   (the practice's own figure, `scripts/assets/body-diagram.jpg`, with its
   title cropped off; positions on it are fractions in `FIG`), how long,
@@ -256,7 +257,11 @@ Older patients found the full adult spine form too long, so:
   treated, ongoing or remission since) and serious infections, spine and
   other surgeries, a ten-system review of systems with "none of these",
   and social history (job, who they live with, stairs, activity level,
-  activities, walking aid, smoking). No work-injury or claim question and
+  activities, walking aid, smoking), and the patient's pharmacy (name,
+  street or town, phone if known; added 2026-12-17 as section 16 on page 4
+  because page 3, with the medicines, is full; the hub reader has no
+  pharmacy field yet, so it reads from the scanned page until one is
+  added there). No work-injury or claim question and
   no signature on the clinical pages. Page 5 is the five acknowledgments
   of `lib/consent.js` in plain words (English on every form) with the one
   signature block, filed with registration. No insurance details anywhere (the office has

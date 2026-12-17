@@ -48,7 +48,7 @@ const TEXT = {
     yes: 'Yes', no: 'No', none: 'None',
 
     s1: '1. About you',
-    first: 'First name', last: 'Last name',
+    first: 'First name', last: 'Last name', dob: 'Date of birth (month / day / year)',
     phone: 'Phone number', email: 'Email (if you have one)',
 
     s2: '2. What brings you in today?',
@@ -135,12 +135,15 @@ const TEXT = {
     walkOpts: ['Nothing', 'Cane', 'Walker', 'Wheelchair'],
     smoke: 'Do you smoke or vape?',
 
+    s16: '16. Your pharmacy (where you pick up your medicines)',
+    pharmName: 'Pharmacy name', pharmWhere: 'Street or town', pharmPhone: 'Phone (if you know it)',
+
     signature: 'Signature', signDate: 'Date',
     next: `Please turn to page ${PAGES} and sign there.`,
 
     // Page 5: the acknowledgments the online form collects (lib/consent.js),
     // in plain words, and the one signature. English on every form.
-    s16: '16. Please read each statement, check the box, and sign',
+    s17: '17. Please read each statement, check the box, and sign',
     consents: [
       'What I wrote on this form is true and complete, as far as I know. I am the patient, or I am filling this out for the patient as a parent, guardian or someone the patient has authorized.',
       'I will pay for any care my insurance does not cover, and any copays or deductibles. The office may send my insurance company the information it needs to process my claims, and my insurance company may pay the office directly.',
@@ -162,7 +165,7 @@ const TEXT = {
     yes: 'Sí', no: 'No', none: 'Ninguno',
 
     s1: '1. Sobre usted',
-    first: 'Nombre', last: 'Apellido',
+    first: 'Nombre', last: 'Apellido', dob: 'Fecha de nacimiento (mes / día / año)',
     phone: 'Número de teléfono', email: 'Correo electrónico (si tiene)',
 
     s2: '2. ¿Qué lo trae hoy a la consulta?',
@@ -249,6 +252,9 @@ const TEXT = {
     walkOpts: ['Nada', 'Bastón', 'Andador', 'Silla de ruedas'],
     smoke: '¿Fuma o vapea?',
 
+    s16: '16. Su farmacia (donde recoge sus medicamentos)',
+    pharmName: 'Nombre de la farmacia', pharmWhere: 'Calle o ciudad', pharmPhone: 'Teléfono (si lo sabe)',
+
     signature: 'Firma', signDate: 'Fecha',
     next: `Pase a la página ${PAGES} y firme allí.`,
     // Page 5 (the acknowledgments) is printed in English on every form.
@@ -257,7 +263,8 @@ const TEXT = {
 
 /** A handwritten-looking answer set, drawn onto the sample copy only. */
 const SAMPLE_ANSWERS = {
-  first: 'Margaret', last: 'Okafor', phone: '(201) 555-0142', email: '',
+  first: 'Margaret', last: 'Okafor', dob: '3 / 14 / 1951', phone: '(201) 555-0142', email: '',
+  pharmName: 'Main Street Pharmacy', pharmWhere: 'Cedar Lane, Teaneck', pharmPhone: '',
   story: ['My low back hurts and the pain goes down my', 'right leg to the foot. It is worse when I walk', 'more than one block. Started after I moved', 'some boxes in July.'],
   areas: ['Low back', 'Right leg or foot'], otherArea: '',
   duration: '1 to 6 months', pain: 7, trend: 'Getting worse',
@@ -375,6 +382,8 @@ async function build(lang) {
   };
   /** A labelled line to write on: the label in small grey above a rule 28 pt down. The caller moves y (36 for a row). */
   const field = (label, x, width, value = '') => {
+    // A label wider than its line would run into the next field's label.
+    if (reg.widthOfTextAtSize(label, 9.5) > width) throw new Error(`${lang}: the label "${label}" is wider than its line; shorten it or widen the field`);
     page.drawText(label, { x, y: y - 9, size: 9.5, font: reg, color: GREY });
     page.drawLine({ start: { x, y: y - 28 }, end: { x: x + width, y: y - 28 }, thickness: 0.8, color: LINE });
     if (SAMPLE && value) page.drawText(value, { x: x + 4, y: y - 25, size: 12.5, font: pen, color: PEN });
@@ -459,7 +468,9 @@ async function build(lang) {
   // ---------------------------------------------------------------- page 1
   newPage();
   heading(T.s1);
-  fieldRow([T.first, S?.first], [T.last, S?.last]);
+  // The date of birth is what Practice Hub matches the form to a chart with,
+  // alongside the name.
+  fieldsRow([[T.first, S?.first], [T.last, S?.last], [T.dob, S?.dob]], [0.32, 0.32, 0.36]);
   fieldRow([T.phone, S?.phone], [T.email, S?.email]);
 
   heading(T.s2);
@@ -589,7 +600,13 @@ async function build(lang) {
   text(T.walking, 11.5); y -= 4;
   options(T.walkOpts, pick('walkOpts', S?.walking), 4);
   yesNo(T.smoke, S?.smoke);
-  y -= 6;
+
+  // The pharmacy, for prescriptions. Page 3 (medicines) has no room for it, so
+  // it has a section of its own here. The name and where it is are enough for
+  // the office to find it, so the phone number is asked only "if you know it".
+  heading(T.s16);
+  fieldsRow([[T.pharmName, S?.pharmName], [T.pharmWhere, S?.pharmWhere], [T.pharmPhone, S?.pharmPhone]], [0.36, 0.36, 0.28]);
+  y -= 2;
   page.drawText(T.next, { x: M, y: y - 11, size: 11, font: bold, color: TEAL });
   fits();
 
@@ -597,7 +614,7 @@ async function build(lang) {
   // The acknowledgments and the one signature, in English on every form.
   // Filed with registration.
   newPage();
-  heading(E.s16);
+  heading(E.s17);
   y -= 2;
   for (const statement of E.consents) {
     box(M, y - 1, S ? S.consents : false, 15);
